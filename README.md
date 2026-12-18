@@ -32,6 +32,14 @@ Choose **Chase** to run after the animal under your sight. If you have no target
 
 Complete the deer, boar, hare, and stag hunts in order. A gold diamond on the compass points toward the next target. Moving too close or firing a gun will startle nearby animals.
 
+## Competition
+
+Open **VS · Compete** during a hunt to choose a rival. The offline agent works without a network connection; choose Scout, Ranger, or Tracker difficulty. Both hunts use the same first objective, and the result compares the score earned after each side completes three target kills.
+
+For same Wi-Fi matchmaking, run `npm run phone` and open its LAN address on both devices. For internet matchmaking, build with `npm run build`, deploy the Node service with `npm run online`, set `PORT` to the port supplied by your host, and share the hosted URL. The root `server.ts` entry point lets Vercel run the Node server and matchmaking API alongside the game page. Players who open the same Wildmark URL enter the same anonymous queue. The online round lasts two minutes, or until both players finish the objective, and reports score, kills, and the winner in real time.
+
+The matchmaking queue and active rooms are held in server memory. Restarting the Node process clears them, and horizontally scaled server instances do not share a queue. Use a shared database or Redis store before scaling online play beyond a single server instance. The static `index.html` and offline bot remain playable without the server; online matchmaking needs the Node server (also available in Vite dev and preview mode).
+
 The rifle has 3× zoom and a five-round magazine. The shotgun fires twice before reloading and has a wider hit area within 24 m. The quieter recurve bow automatically nocks each arrow. All weapons refill at the start of each hunt.
 
 ## Scoring

@@ -2,12 +2,17 @@
 import {createServer} from 'node:http'
 import {networkInterfaces} from 'node:os'
 import {readFile} from 'node:fs/promises'
+import {createMatchmakingApi} from './matchmaking-server.mjs'
 
 const lan=process.argv.includes('--lan')
+const host=process.env.HOST||(lan||process.argv.includes('--host')||process.env.VERCEL?'0.0.0.0':'127.0.0.1')
 const port=Number(process.env.PORT||4173)
 const game=new URL('./index.html',import.meta.url)
+const matchmaking=createMatchmakingApi()
 const server=createServer(async(req,res)=>{
-  const path=req.url.split('?')[0]
+  const url=new URL(req.url,'http://wildmark.local')
+  if(await matchmaking.handle(req,res,url))return
+  const path=url.pathname
   if(!['GET','HEAD'].includes(req.method)||!['/','/index.html'].includes(path)){
     res.writeHead(404).end()
     return
@@ -20,9 +25,9 @@ const server=createServer(async(req,res)=>{
     res.writeHead(500).end('Build the game with npm run build first.')
   }
 })
-server.listen(port,lan?'0.0.0.0':'127.0.0.1',()=>{
+server.listen(port,host,()=>{
   console.log('Play Wildmark at http://127.0.0.1:'+port)
-  if(lan){
+  if(lan||host==='0.0.0.0'){
     console.log('On the same Wi-Fi, open the address for your local network.')
     for(const [name,items] of Object.entries(networkInterfaces())){
       for(const item of items){

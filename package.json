@@ -17,7 +17,8 @@
     "test": "node test.mjs",
     "benchmark": "node benchmark.mjs",
     "start": "node serve.mjs",
-    "phone": "node serve.mjs --lan"
+    "phone": "node serve.mjs --lan",
+    "online": "node serve.mjs --host"
   },
   "name": "wildmark",
   "type": "module",
