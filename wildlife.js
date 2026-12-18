@@ -353,6 +353,138 @@ export function createAnimal(species, seed = 0) {
   const phase = tau*(seed*.618033989%1);
   let previous = 0, step = phase, moving = 0, alarm = 0;
   let collapse = null;
+  const impacts = [];
+  const worldUp = new THREE.Vector3(0,1,0);
+  const outward = new THREE.Vector3();
+  const tangentUp = new THREE.Vector3();
+  const tangentRight = new THREE.Vector3();
+  const worldQuaternion = new THREE.Quaternion();
+  const localQuaternion = new THREE.Quaternion();
+  const impactBasis = new THREE.Matrix4();
+
+  function disposeImpact(group) {
+    group.removeFromParent();
+    group.traverse(node => {
+      node.geometry?.dispose();
+      if (Array.isArray(node.material)) node.material.forEach(material => material.dispose());
+      else node.material?.dispose();
+    });
+  }
+
+  // The shot is a small bone child, so the projectile and stain follow the
+  // exact animated part of the animal while it recoils and settles.
+  function attachImpact(worldPoint, shotDirection, weaponType, bornAt = 0) {
+    root.updateMatrixWorld(true);
+    let bone = mesh.skeleton.bones[0], nearest = Infinity;
+    for (const candidate of mesh.skeleton.bones) {
+      const d = candidate.getWorldPosition(new THREE.Vector3()).distanceToSquared(worldPoint);
+      if (d < nearest) { nearest = d; bone = candidate; }
+    }
+
+    const group = new THREE.Group();
+    group.name = 'animal-impact';
+    bone.add(group);
+    group.position.copy(bone.worldToLocal(worldPoint.clone()));
+
+    outward.copy(shotDirection).negate().normalize();
+    tangentUp.copy(worldUp).addScaledVector(outward,-worldUp.dot(outward));
+    if (tangentUp.lengthSq() < .001) tangentUp.set(0,0,1).addScaledVector(outward,-outward.z);
+    tangentUp.normalize();
+    tangentRight.crossVectors(tangentUp,outward).normalize();
+    tangentUp.crossVectors(outward,tangentRight).normalize();
+    impactBasis.makeBasis(tangentRight,tangentUp,outward);
+    worldQuaternion.setFromRotationMatrix(impactBasis);
+    bone.getWorldQuaternion(localQuaternion).invert();
+    group.quaternion.copy(localQuaternion.multiply(worldQuaternion));
+
+    const blood = new THREE.MeshBasicMaterial({
+      color: 0x7d1018, side: THREE.DoubleSide, transparent: true,
+      opacity: .93, depthWrite: false, polygonOffset: true,
+      polygonOffsetFactor: -1, polygonOffsetUnits: -2
+    });
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(.028,8),blood);
+    pool.position.z = .004;
+    group.add(pool);
+    const stain = new THREE.Shape();
+    stain.moveTo(-.022,.014);
+    stain.bezierCurveTo(-.047,-.012,-.033,-.077,0,-.13);
+    stain.bezierCurveTo(.034,-.078,.047,-.014,.022,.014);
+    stain.bezierCurveTo(.011,.026,-.011,.026,-.022,.014);
+    const smear = new THREE.Mesh(new THREE.ShapeGeometry(stain),blood);
+    smear.position.z = .006;
+    group.add(smear);
+
+    if (weaponType === 'bow') {
+      const shaftMaterial = new THREE.MeshStandardMaterial({color:0xd6b47c,roughness:.62});
+      const pointMaterial = new THREE.MeshStandardMaterial({color:0xc9d1cf,metalness:.58,roughness:.3});
+      const featherMaterial = new THREE.MeshStandardMaterial({color:0xb84539,roughness:.58});
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.32,5),shaftMaterial);
+      shaft.rotation.x = Math.PI/2;
+      shaft.position.z = .115;
+      shaft.castShadow = true;
+      group.add(shaft);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(.016,.058,5),pointMaterial);
+      tip.rotation.x = -Math.PI/2;
+      tip.position.z = -.036;
+      tip.castShadow = true;
+      group.add(tip);
+      for (let i=0;i<3;i++) {
+        const fin = new THREE.Mesh(new THREE.BoxGeometry(.008,.042,.022),featherMaterial);
+        fin.position.set(0,0,.238);
+        fin.rotation.z = i*Math.PI/3;
+        group.add(fin);
+      }
+    } else {
+      const jacket = new THREE.MeshStandardMaterial({color:0xd29a45,metalness:.42,roughness:.4});
+      const nose = new THREE.MeshStandardMaterial({color:0xc4c8c4,metalness:.7,roughness:.25});
+      const casing = new THREE.Mesh(new THREE.CylinderGeometry(.016,.016,.14,6),jacket);
+      casing.rotation.x = Math.PI/2;
+      casing.position.z = .09;
+      casing.castShadow = true;
+      group.add(casing);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(.012,.044,6),nose);
+      tip.rotation.x = -Math.PI/2;
+      tip.position.z = .018;
+      tip.castShadow = true;
+      group.add(tip);
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(.017,.017,.018,6),nose);
+      base.rotation.x = Math.PI/2;
+      base.position.z = .163;
+      group.add(base);
+    }
+
+    const dripGeometry = new THREE.SphereGeometry(.012,6,5);
+    const drips = [];
+    for (let i=0;i<3;i++) {
+      const dripMaterial = new THREE.MeshBasicMaterial({color:0x8f111b,transparent:true,opacity:.9,depthWrite:false});
+      const drop = new THREE.Mesh(dripGeometry,dripMaterial);
+      drop.position.set((i-1)*.019,-.026-i*.012,.013);
+      drop.visible = false;
+      group.add(drop);
+      drips.push(drop);
+    }
+    impacts.push({group,bornAt,drips});
+  }
+
+  function updateImpacts(time) {
+    for (const impact of impacts) {
+      for (let i=0;i<impact.drips.length;i++) {
+        const drop = impact.drips[i];
+        const age = time-impact.bornAt-i*.17;
+        drop.visible = age >= 0 && age < .82;
+        if (!drop.visible) continue;
+        const progress = age/.82;
+        drop.position.y = -.026-i*.012-progress*.115;
+        drop.scale.setScalar(1-progress*.58);
+        drop.material.opacity = .9*(1-progress);
+      }
+    }
+  }
+
+  function clearImpacts() {
+    for (const impact of impacts) disposeImpact(impact.group);
+    impacts.length = 0;
+  }
   function update(time, speed = 0, alert = 0) {
     if (collapse || time===0) {
       collapse = null;
@@ -463,5 +595,5 @@ export function createAnimal(species, seed = 0) {
     collapse.settled = t>=1;
   }
   update(0);
-  return {root,update,fall};
+  return {root,update,fall,attachImpact,updateImpacts,clearImpacts};
 }

@@ -224,6 +224,7 @@ export function createGame(canvas,onView){
     let a=animals[index]
     if(!a||a.type!==type){
       if(a){
+        a.clearImpacts?.()
         scene.remove(a.root)
         a.root.traverse(n=>{n.geometry?.dispose();n.skeleton?.dispose()})
       }
@@ -231,7 +232,8 @@ export function createGame(canvas,onView){
       animals[index]=a
       scene.add(a.root)
     }
-    Object.assign(a,{heading,move:0,pace:0,alert:0,fallen:0,nextPose:0,rest:6+random()*9,phase:random()*30})
+    a.clearImpacts()
+    Object.assign(a,{heading,move:0,pace:0,alert:0,fallen:0,rest:6+random()*9,phase:random()*30})
     a.root.visible=true
     a.root.rotation.set(0,heading,0)
     a.root.position.set(x,ground(x,z),z)
@@ -290,6 +292,7 @@ export function createGame(canvas,onView){
         // A kill is final for this hunt. Keep the full-size body where it fell.
         obj.visible=true
         a.fall(time-a.fallen)
+        a.updateImpacts(time)
         continue
       }
       const distance=p.distanceTo(camera.position)
@@ -322,13 +325,10 @@ export function createGame(canvas,onView){
       }
       // Keep the lead animal looking up while the player takes in the opening view.
       if(index===0&&!engaged)a.phase=1.5+sin(time*.95)*1.45-time
-      // Every animal keeps moving in world time. Only the bone pose can wait
-      // when the animal is behind the player or very far away.
-      const behind=(p.x-camera.position.x)*sin(yaw)-(p.z-camera.position.z)*cos(yaw)<-2
-      if(!behind && (distance<17||a===tracking||time>=a.nextPose)){
-        a.update(time+a.phase,a.pace,max(a.alert,shy?1:0))
-        a.nextPose=time+.049
-      }
+      // Animate on the render cadence, including animals behind the hunter.
+      // Throttling and skipping these poses made mobile motion visibly jump.
+      a.update(time+a.phase,a.pace,max(a.alert,shy?1:0))
+      a.updateImpacts(time)
     }
   }
 
@@ -349,7 +349,8 @@ export function createGame(canvas,onView){
     }
     return false
   }
-  function hitTest(clientX,clientY,preview=false){
+  const bestImpactPoint=new T.Vector3(),impactRayPoint=new T.Vector3()
+  function hitTest(clientX,clientY,preview=false,captureImpact=false){
     aimPoint.set(clientX/innerWidth*2-1,1-clientY/innerHeight*2)
     ray.setFromCamera(aimPoint,camera)
     let bestDist=Infinity,match=null
@@ -366,17 +367,26 @@ export function createGame(canvas,onView){
       if(offset>2+margin+tolerance)continue
       const inside=offset<=min(.31,center*.56)+margin+tolerance
       let distance=ray.ray.origin.distanceTo(point)
+      let exact=null
       // The tolerance sphere already guarantees a candidate for a centred
       // reticle. Precise shots and the scope always use the animated surface.
       if(!preview||!inside){
         intersections.length=0
-        const exact=ray.intersectObject(root,true,intersections)[0]
+        exact=ray.intersectObject(root,true,intersections)[0]
         if(!exact&&!inside)continue
         if(exact)distance=exact.distance
       }
-      if(distance<bestDist&&!blocked(distance)){match=animal;bestDist=distance}
+      if(distance<bestDist&&!blocked(distance)){
+        match=animal;bestDist=distance
+        if(captureImpact){
+          if(exact)bestImpactPoint.copy(exact.point)
+          else bestImpactPoint.copy(ray.ray.at(distance,impactRayPoint))
+        }
+      }
     }
-    return {match,distance:bestDist}
+    return captureImpact
+      ? {match,distance:bestDist,impactPoint:match?bestImpactPoint.clone():null,shotDirection:match?ray.ray.direction.clone():null}
+      : {match,distance:bestDist}
   }
 
   function aimBody(a){
@@ -390,8 +400,8 @@ export function createGame(canvas,onView){
     cursor.set(x/innerWidth,y/innerHeight)
     return true
   }
-  function aimed(){
-    return hitTest(cursor.x*innerWidth,cursor.y*innerHeight)
+  function aimed(captureImpact=false){
+    return hitTest(cursor.x*innerWidth,cursor.y*innerHeight,false,captureImpact)
   }
   function alignCamera(dir,amount){
     const delta=atan2(dir.x,-dir.z)-yaw
@@ -444,7 +454,7 @@ export function createGame(canvas,onView){
     if(x!==undefined&&!aimAt(x,y))return
     if(!weapon.mag){reload();return}
     engage()
-    const {match,distance}=aimed()
+    const {match,distance,impactPoint,shotDirection}=aimed(true)
     const hit=!!match&&distance<=weapon.range
     shots++;weapon.mag--
     kick=1;wait=weapon.delay
@@ -452,6 +462,7 @@ export function createGame(canvas,onView){
     impact={id:++sequence,x:cursor.x*100,y:cursor.y*100,hit}
     if(hit){
       // Mark it first, so neither follow-up shots nor the tracker can count it twice.
+      match.attachImpact(impactPoint,shotDirection,weapon.type,time)
       match.fallen=time||.00001
       if(match===chasing)chasing=null
       if(match===tracking)tracking=null
