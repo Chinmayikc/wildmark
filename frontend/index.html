@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <meta name="theme-color" content="#122322">
+  <title>Wildmark — Alpine Hunt</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23122322'/%3E%3Cpath fill='%23ffad39' d='M3 5l4 6-1-8 6 10V8l4 8 4-8v5l6-10-1 8 4-6-3 9-6 3-2 9-2 3-2-3-2-9-6-3Z'/%3E%3C/svg%3E">
+
+</head>
+<body>
+<svg id="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <g id="antler">
+      <path d="M31 36 22 28 11 24 4 16 2 6 9 16 14 18 9 8 11 0 15 10 22 18 21 8 24 4 25 15 27 23 32 30Z"/>
+      <path d="M32 34 27 31 14 30 19 36 25 38 26 45 31 52 32 57 34 57 34 35ZM31.5 41 28 38 31.5 39Z" fill-rule="evenodd"/>
+    </g>
+    <symbol id="brand" viewBox="0 0 68 58" fill="currentColor" stroke="none">
+      <use href="#antler"/><use href="#antler" transform="translate(68 0) scale(-1 1)"/>
+    </symbol>
+    <symbol id="scoreIcon" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+      <path d="M5.4 2.6h13.2v2h3.9v1.5c0 5-2.4 7-6.4 7.6A7 7 0 0 1 13 16v2.4h3.2l1.6 2.8H6.2l1.6-2.8H11V16a7 7 0 0 1-3.1-2.3C4 13.1 1.5 11.1 1.5 6.1V4.6h3.9Zm0 3.8H3.3q.1 3.6 3.2 5-.9-2-1.1-5Zm13.2 0q-.2 3-1.1 5 3.1-1.4 3.2-5Z"/>
+    </symbol>
+    <symbol id="soundIcon" viewBox="0 0 24 24">
+      <path fill="currentColor" stroke="none" d="M2 8h4l6-5v18l-6-5H2z"/>
+      <path d="M15.5 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>
+    </symbol>
+    <symbol id="mutedIcon" viewBox="0 0 24 24">
+      <path fill="currentColor" stroke="none" d="M2 8h4l6-5v18l-6-5H2z"/>
+      <path d="m16 9 6 6m0-6-6 6"/>
+    </symbol>
+    <symbol id="pauseIcon" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+      <rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/>
+    </symbol>
+    <symbol id="scopeIcon" viewBox="0 0 32 32">
+      <circle cx="16" cy="16" r="11.5"/><path d="M16 1v9m0 12v9M1 16h9m12 0h9"/><circle cx="16" cy="16" r="1" fill="currentColor"/>
+    </symbol>
+    <symbol id="reloadIcon" viewBox="0 0 32 32">
+      <path d="M27 14A11.3 11.3 0 0 0 7.6 8.2L4 12m0 0h7m-7 0V5M5 18a11.3 11.3 0 0 0 19.4 5.8L28 20m0 0h-7m7 0v7" stroke-width="2.6"/>
+    </symbol>
+    <symbol id="fireIcon" viewBox="0 0 40 40">
+      <g fill="currentColor" stroke="none" transform="rotate(42 20 20)">
+        <path d="M13.6 20v-3.3l1.7-3.2C15.4 8 18.2 3 20 1c1.8 2 4.6 7 4.7 12.5l1.7 3.2V20Zm0 1.6h12.8v12.2H13.6zm-1 14h14.8v3H12.6z"/>
+        <path d="M8 20h2v14H8zm22 6h2v9h-2zM8 15h2v3H8z"/>
+      </g>
+    </symbol>
+    <symbol id="clipIcon" viewBox="0 0 22 18" fill="currentColor" stroke="none">
+      <path id="round" d="M1 14.8V6L2.8.5h.8L5.4 6v8.8zM1 16h4.4v1.8H1z"/>
+      <use href="#round" x="7"/><use href="#round" x="14"/>
+    </symbol>
+    <symbol id="rifleIcon" viewBox="0 0 112 52" fill="currentColor" stroke="none">
+      <g transform="rotate(-20 56 26)">
+        <path d="m4 26 23-1 7-3 3 1h31v5l-16 1-1 6h-7l-1-6h-6l-7 1-1 5-3 2-3-1 .8-6L7 36H4Z"/>
+        <path d="M60 23h45v2.7H60Zm41-1h7v4.7h-7ZM33 14h9l2 1h10l6-2h5v7h-5l-6-2H44l-2 1h-9zm6 5h3v5h-3zm12-2h3v7h-3zm-4-4h4v5h-4z"/>
+        <path d="M32 29q3 10 10 0m-4 0-1 3" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      </g>
+    </symbol>
+    <symbol id="shotgunIcon" viewBox="0 0 112 52" fill="currentColor" stroke="none">
+      <g transform="rotate(-20 56 26)">
+        <path d="m8 27 19-1 6-3h15v7l-13-1-8 4-2-1-14 6H8Zm39-4h57v3H47Zm4 4h40v3H51Zm1 4h20v2H52Zm48-10h3v2h-3Z"/>
+        <path d="M32 30q3 9 10 0m-5-1v3" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      </g>
+    </symbol>
+    <symbol id="bowIcon" viewBox="0 0 112 52">
+      <g transform="rotate(32 56 26)">
+        <path d="M24 29c10 1 8-7 15-9l12-3m10 0 12 3c7 2 5 10 15 9" stroke-width="3"/>
+        <path d="m24 29 32 16 32-16M56 5v44" stroke-width="1.5"/>
+        <path stroke-width="5" d="M52 17h8"/><path d="m56 3 3 6h-6Zm0 40-2 3v4l2-2 2 2v-4z" fill="currentColor"/>
+      </g>
+    </symbol>
+    <symbol id="mouseIcon" viewBox="0 0 20 26">
+      <rect x="2" y="1" width="16" height="24" rx="8"/><path d="M10 6v4"/>
+    </symbol>
+    <symbol id="huntIcon" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>
+    </symbol>
+  </defs>
+</svg>
+<div id="root"></div>
+<script type="module" src="/main.jsx"></script>
+</body>
+</html>
